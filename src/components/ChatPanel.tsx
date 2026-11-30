@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useChat } from '../hooks/useChat';
 import { sendMessage } from '../lib/chat';
 import { askNotificationPermission } from '../lib/notifications';
+import { useAuth } from '../context/AuthContext';
 
 type Props = {
   eventId: number;
@@ -11,6 +13,8 @@ type Props = {
 
 export function ChatPanel({ eventId, eventTitle }: Props) {
   const { messages, status } = useChat(eventId, eventTitle);
+  const { user } = useAuth();
+  const router = useRouter();
   const [text, setText] = useState('');
 
   useEffect(() => {
@@ -34,21 +38,32 @@ export function ChatPanel({ eventId, eventTitle }: Props) {
     <View style={styles.panel}>
       <Text style={styles.heading}>Live chat</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Write a message"
-        value={text}
-        onChangeText={setText}
-        maxLength={200}
-      />
+      {user ? (
+        <>
+          <TextInput
+            style={styles.input}
+            placeholder="Write a message"
+            value={text}
+            onChangeText={setText}
+            maxLength={200}
+          />
 
-      <Pressable
-        onPress={handleSend}
-        disabled={!canSend}
-        style={[styles.button, !canSend && styles.buttonDisabled]}
-      >
-        <Text style={styles.buttonText}>Send</Text>
-      </Pressable>
+          <Pressable
+            onPress={handleSend}
+            disabled={!canSend}
+            style={[styles.button, !canSend && styles.buttonDisabled]}
+          >
+            <Text style={styles.buttonText}>Send</Text>
+          </Pressable>
+        </>
+      ) : (
+        <Pressable
+          onPress={() => router.push('/login')}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonText}>Sign in to chat</Text>
+        </Pressable>
+      )}
 
       {status === 'connecting' && <Text style={styles.status}>Connecting</Text>}
       {status === 'error' && <Text style={styles.status}>Chat unavailable</Text>}
@@ -88,6 +103,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#2563eb',
     borderRadius: 10,
+  },
+  buttonPressed: {
+    backgroundColor: '#1d4ed8',
   },
   buttonDisabled: {
     backgroundColor: '#9ca3af',
